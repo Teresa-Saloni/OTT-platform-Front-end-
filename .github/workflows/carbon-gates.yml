@@ -1,0 +1,56 @@
+name: Carbon Gates CI
+
+on:
+  push:
+    branches:
+      - carbon-gates-experiment
+  pull_request:
+    branches:
+      - carbon-gates-experiment
+
+jobs:
+  carbon-aware-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout the repo
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Step 2: Set up Python
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.x'
+
+      # Step 3: Install dependencies
+      - name: Install dependencies
+        run: pip install requests
+
+      # Step 4: Fetch UK carbon intensity
+      - name: Fetch UK carbon intensity
+        id: carbon
+        run: |
+          import requests
+          threshold = 200
+          url = "https://api.carbonintensity.org.uk/intensity"
+          r = requests.get(url)
+          data = r.json()
+          intensity = data['data'][0]['intensity']['forecast']
+          print(f"Carbon intensity: {intensity}")
+          if intensity < threshold:
+              print("::set-output name=run_tests::true")
+          else:
+              print("::set-output name=run_tests::false")
+
+      # Step 5: Run long tests if carbon is low
+      - name: Run long tests
+        if: ${{ steps.carbon.outputs.run_tests == 'true' }}
+        run: |
+          echo "Carbon intensity is low. Running long tests..."
+          echo "Replace this with your actual test command"
+
+      # Step 6: Skip long tests if carbon is high
+      - name: Skip long tests
+        if: ${{ steps.carbon.outputs.run_tests == 'false' }}
+        run: echo "Skipping long tests due to high carbon intensity"
